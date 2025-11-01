@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.text.SimpleDateFormat;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 
 @Slf4j
@@ -49,6 +51,12 @@ public class MyController {
                 .build();
         log.info("response {}", response);
         try {
+            Instant requestServiceTime1 = DateTimeUtil.getCustomFormat().parse(request.getSystemTime()).toInstant();
+            Instant requestServiceTime2 = Instant.now();
+            Duration duration = Duration.between(requestServiceTime1, requestServiceTime2);
+
+            log.info("Время от нажатия кнопки Send в Postman до вывода в лог Сервисом 2: {} мс",
+                    duration.toMillis());
             if ("123".equals(request.getUid()))
                 throw new UnsupportedCodeException("Неподдерживаемый код");
             validationService.isValid(bindingResult);
@@ -73,6 +81,6 @@ public class MyController {
         }
         modifyResponseService.modify(response);
         log.info("response {}", response);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(modifyResponseService.modify(response), HttpStatus.OK);
     }
 }
