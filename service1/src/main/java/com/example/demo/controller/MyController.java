@@ -1,11 +1,8 @@
 package com.example.demo.controller;
 
-import com.example.demo.exception.UnsupportedCodeException;
-import com.example.demo.exception.ValidationFailedException;
+import com.example.demo.exception.*;
 import com.example.demo.model.*;
-import com.example.demo.service.ModifyRequestService;
-import com.example.demo.service.ValidationService;
-import com.example.demo.service.ModifyResponseService;
+import com.example.demo.service.*;
 import com.example.demo.util.DateTimeUtil;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.text.SimpleDateFormat;
 import java.util.Date;
 
 @Slf4j
@@ -26,15 +22,13 @@ import java.util.Date;
 public class MyController {
 
     private final ValidationService validationService;
-
     private final ModifyResponseService modifyResponseService;
-
     private final ModifyRequestService modifyRequestService;
 
     @Autowired
     public MyController(ValidationService validationService,
                         @Qualifier("ModifySystemTimeResponseService") ModifyResponseService modifyResponseService,
-                        ModifyRequestService modifyRequestService){
+                        ModifyRequestService modifyRequestService) {
         this.validationService = validationService;
         this.modifyResponseService = modifyResponseService;
         this.modifyRequestService = modifyRequestService;
@@ -45,19 +39,23 @@ public class MyController {
                                              BindingResult bindingResult) {
         log.info("request: {}", request);
 
+        String systemTime = DateTimeUtil.getCustomFormat().format(new Date());
+
         Response response = Response.builder()
                 .uid(request.getUid())
                 .operationUid(request.getOperationUid())
-                .systemTime(DateTimeUtil.getCustomFormat().format(new Date()))
+                .systemTime(systemTime)
                 .code(Codes.SUCCESS)
                 .errorCode(ErrorCodes.EMPTY)
                 .errorMessage(ErrorMessages.EMPTY)
                 .build();
-        request.setSystemTime(DateTimeUtil.getCustomFormat().format(new Date()));
-        log.info("response {}", response);
+
+        request.setSystemTime(systemTime);
+
         try {
-            if ("123".equals(request.getUid()))
+            if ("123".equals(request.getUid())) {
                 throw new UnsupportedCodeException("Неподдерживаемый код");
+            }
             validationService.isValid(bindingResult);
         } catch (ValidationFailedException e) {
             response.setCode(Codes.FAILED);
@@ -71,17 +69,18 @@ public class MyController {
             response.setErrorMessage(ErrorMessages.UNSUPPORTED);
             log.error("response with UNSUPPORTED_EXCEPTION {}", response);
             return new ResponseEntity<>(response, HttpStatus.NOT_ACCEPTABLE);
-        } catch (Exception e){
+        } catch (Exception e) {
             response.setCode(Codes.FAILED);
             response.setErrorCode(ErrorCodes.UNKNOWN_EXCEPTION);
             response.setErrorMessage(ErrorMessages.UNKNOWN);
             log.error("response with UNKNOWN_EXCEPTION {}", response);
             return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
         }
+
         modifyResponseService.modify(response);
-        System.out.println(response);
         modifyRequestService.modify(request);
+
         log.info("response {}", response);
-        return new ResponseEntity<>(modifyResponseService.modify(response), HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }
